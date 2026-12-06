@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STIKER SUARA - JEMBOT</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:#0f0f0f;color:white;font-family:Arial}
+.card{background:#1e1e1e;border-radius:16px;padding:12px}
+button{transition:0.2s}
+button:active{transform:scale(0.95)}
+</style>
+</head>
+<body class="p-3 max-w-md mx-auto">
+
+<div class="flex justify-between items-center py-3">
+  <h1 class="text-2xl font-black">🔊 STIKER <span class="text-yellow-400">SUARA</span></h1>
+  <button id="loginBtn" onclick="login()" class="bg-white text-black px-3 py-2 rounded-full font-bold text-sm">Login Google</button>
+</div>
+<div id="userInfo" class="text-sm text-green-400 mb-2 hidden"></div>
+
+<input id="search" oninput="render()" placeholder="Cari stiker... misal JEMBOT" class="w-full p-3 rounded-xl bg-zinc-800 outline-none mb-3">
+
+<div class="flex gap-2 mb-3">
+  <button onclick="filterCat('all')" class="bg-yellow-400 text-black px-3 py-1 rounded-full font-bold text-sm">Semua</button>
+  <button onclick="filterCat('lucu')" class="bg-zinc-800 px-3 py-1 rounded-full text-sm">Lucu</button>
+  <button onclick="filterCat('marah')" class="bg-zinc-800 px-3 py-1 rounded-full text-sm">Marah</button>
+  <button onclick="filterCat('game')" class="bg-zinc-800 px-3 py-1 rounded-full text-sm">Game</button>
+</div>
+
+<div id="list" class="grid grid-cols-2 gap-3"></div>
+
+<div class="mt-6 bg-zinc-900 p-4 rounded-2xl">
+  <h2 class="font-bold mb-2">UPLOAD KE STIKER SUARA</h2>
+  <input id="title" placeholder="Nama stiker, misal: JEMBOT" class="w-full p-3 rounded-xl bg-zinc-800 mb-2 outline-none">
+  <select id="cat" class="w-full p-3 rounded-xl bg-zinc-800 mb-2">
+    <option value="lucu">Lucu</option>
+    <option value="marah">Marah</option>
+    <option value="game">Game</option>
+  </select>
+  <input type="file" id="file" accept="audio/*" class="w-full mb-2 text-sm">
+  <button onclick="upload()" class="w-full bg-yellow-400 text-black font-black py-3 rounded-xl">UPLOAD SEKARANG</button>
+  <p id="status" class="text-xs mt-2 text-zinc-400">Harus Login Google dulu biar bisa upload.</p>
+</div>
+
+<p class="text-center text-xs text-zinc-500 mt-6">Dibuat untuk JEMBOT • Stiker Suara Indonesia</p>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCRYjvRwR_5hF4tT0hG1l1b1c1d1e1f1g1h1",
+  authDomain: "stikersuara-fb7b7.firebaseapp.com",
+  projectId: "stikersuara-fb7b7",
+  storageBucket: "stikersuara-fb7b7.firebasestorage.app",
+  messagingSenderId: "1041920816002",
+  appId: "1:1041920816002:web:9c1e6f5a1b8c62c3b8b1e3",
+  measurementId: "G-X6EHDN8J3R"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+let allData = [
+  {title:"JEMBOT", cat:"lucu", url:"https://www.myinstants.com/media/sounds/vine-boom.mp3"},
+  {title:"ANJAY", cat:"lucu", url:"https://www.myinstants.com/media/sounds/anime-wow.mp3"},
+  {title:"AWOKAWOK", cat:"lucu", url:"https://www.myinstants.com/media/sounds/fart-with-reverb.mp3"},
+  {title:"MARAH WOY", cat:"marah", url:"https://www.myinstants.com/media/sounds/airhorn.mp3"}
+];
+let curCat = 'all';
+
+window.login = async () => {
+  try{ await signInWithPopup(auth, provider); }catch(e){ alert(e.message); }
+};
+
+onAuthStateChanged(auth, (user)=>{
+  if(user){
+    document.getElementById('userInfo').classList.remove('hidden');
+    document.getElementById('userInfo').innerText = "Login sebagai: " + user.displayName + " ✅";
+    document.getElementById('loginBtn').innerText = "Logout";
+    document.getElementById('loginBtn').onclick = ()=>auth.signOut().then(()=>location.reload());
+  }
+});
+
+window.filterCat = (c)=>{ curCat=c; render(); };
+
+window.render = ()=>{
+  let q = document.getElementById('search').value.toLowerCase();
+  let filtered = allData.filter(d => (curCat==='all' || d.cat===curCat) && d.title.toLowerCase().includes(q));
+  document.getElementById('list').innerHTML = filtered.map(d=>`
+    <div class="card">
+      <div class="font-bold">${d.title}</div>
+      <div class="text-xs text-zinc-400 mb-2">${d.cat}</div>
+      <button onclick="playSound('${d.url}')" class="w-full bg-yellow-400 text-black font-bold py-2 rounded-xl">▶ PLAY</button>
+      <button onclick="shareWA('${d.title}')" class="w-full bg-green-500 font-bold py-2 rounded-xl mt-2 text-sm">Share WA</button>
+    </div>`).join('') || '<p class="col-span-2 text-center text-zinc-500">Belum ada stiker</p>';
+};
+window.playSound = (url)=>{ new Audio(url).play(); };
+window.shareWA = (t)=>{ window.open('https://wa.me/?text='+encodeURIComponent('Dengerin stiker suara '+t+' di STIKER SUARA! 🔊')); };
+
+window.upload = async ()=>{
+  if(!auth.currentUser){ alert('Login Google dulu!'); return; }
+  let t = document.getElementById('title').value;
+  let c = document.getElementById('cat').value;
+  let f = document.getElementById('file').files[0];
+  if(!t || !f){ alert('Isi nama + pilih file suara!'); return; }
+  document.getElementById('status').innerText = 'Uploading...';
+  // Simpan sebagai base64 biar simpel, untuk demo
+  let reader = new FileReader();
+  reader.onload = async ()=>{
+    try{
+      await addDoc(collection(db, "stickers"), {title:t.toUpperCase(), cat:c, url:reader.result, createdAt:Date.now(), by:auth.currentUser.displayName});
+      alert('Berhasil upload! Stiker '+t+' udah live!');
+      loadFromFirebase();
+    }catch(e){ alert('Gagal: '+e.message); }
+  };
+  reader.readAsDataURL(f);
+};
+
+async function loadFromFirebase(){
+  try{
+    let snap = await getDocs(query(collection(db, "stickers"), orderBy("createdAt","desc")));
+    snap.forEach(doc=>{
+      let d = doc.data();
+      if(!allData.find(x=>x.title===d.title)) allData.unshift(d);
+    });
+    render();
+  }catch(e){ console.log(e); }
+}
+loadFromFirebase();
+render();
+</script>
+</body>
+</html>
