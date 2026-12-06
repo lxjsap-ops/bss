@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STICKER MAKER VIDEO + SUARA</title>
+<style>
+body{background:#0B0F14;color:#fff;font-family:system-ui;margin:0;padding:14px}
+h1{text-align:center}h1 span{color:#00E676}
+.card{background:#101A26;border:1px solid #222;border-radius:18px;padding:14px;margin:12px 0}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#0B0F14;color:#fff;margin:6px 0;box-sizing:border-box}
+button{border:none;padding:12px;width:100%;border-radius:10px;font-weight:800;margin-top:8px;cursor:pointer}
+.green{background:#00E676;color:#000}.yellow{background:#FFD600;color:#000}.white{background:#fff;color:#000}.pink{background:#FF4081;color:#fff}
+video,img{width:100%;border-radius:14px;background:#000}
+.row{display:flex;gap:8px}.row button{flex:1}
+</style></head><body>
+<h1>🎬 STIKER <span>VIDEO + SUARA</span></h1>
+
+<div class="card">
+<b>1. PILIH VIDEO / FOTO / LAGU</b>
+<p style="font-size:12px;color:#aaa">Pilih VIDEO yang ada suaranya dari galeri lu. Kalo mau lagu, pilih file MP3 di bawah.</p>
+<label>📹 Video / Foto (ada suara):</label>
+<input type="file" id="vid" accept="video/*,image/*" onchange="loadVid(event)">
+<video id="preview" controls playsinline muted></video>
+<label>🎵 Tambah Lagu / VN / MP3 (opsional):</label>
+<input type="file" id="musik" accept="audio/*" onchange="loadMusik(event)">
+<audio id="audioMusik" controls style="width:100%"></audio>
+<p id="info" style="font-size:12px;color:#00E676"></p>
+</div>
+
+<div class="card">
+<b>2. TEKS + SUARA</b>
+<input id="teks" placeholder="Teks di video, ex: MARAH WOY" value="MARAH WOY">
+<input id="teksSuara" placeholder="Ketik jadi suara, ex: Woy marah nih!">
+<div class="row">
+<button class="pink" onclick="tts()">▶️ DENGERIN KETIKAN</button>
+<button class="white" onclick="rekamVN()">🎙️ REKAM VN</button>
+</div>
+<p style="font-size:11px;color:#aaa">Rekam VN: Pencet, ngomong, pencet lagi buat berhenti. VN-nya jadi suara stiker lu.</p>
+<audio id="vnPlayer" controls style="width:100%"></audio>
+</div>
+
+<div class="card">
+<b>3. SAVE & SHARE - INI YANG BENER</b>
+<button class="green" onclick="downloadVideo()">⬇️ DOWNLOAD JADI VIDEO (ADA SUARA)</button>
+<button class="yellow" onclick="downloadPNG()">🖼️ DOWNLOAD JADI FOTO PNG</button>
+<button class="white" onclick="shareFile()">📤 SHARE FILE VIDEO KE WA (Bukan Cuma Teks)</button>
+<p style="font-size:11px;color:#aaa">Cara Share yang bener: Download dulu > Buka WA > Pilih kontak > 📎 Lampiran > Pilih video yang barusan ke-download. Kalo pencet Share langsung dari web, WA web emang cuma bisa kirim teks, file-nya ke-block Google.</p>
+</div>
+
+<script>
+let videoEl=document.getElementById('preview'), audioMusik=document.getElementById('audioMusik'), vnBlob=null, mediaRecorder=null, vnChunks=[];
+let vnURL='';
+function loadVid(e){
+ let f=e.target.files[0]; if(!f) return;
+ let url=URL.createObjectURL(f);
+ if(f.type.startsWith('video')){videoEl.src=url; videoEl.muted=false; videoEl.play(); document.getElementById('info').innerText='Video ke-load: '+f.name+' - ADA SUARA, coba play!';}
+ else {document.getElementById('info').innerText='Foto ke-load: '+f.name;}
+}
+function loadMusik(e){
+ let f=e.target.files[0]; if(!f) return;
+ audioMusik.src=URL.createObjectURL(f);
+ document.getElementById('info').innerText='Lagu ke-load: '+f.name;
+}
+function tts(){let t=document.getElementById('teksSuara').value||document.getElementById('teks').value; let u=new SpeechSynthesisUtterance(t); u.lang='id-ID'; speechSynthesis.speak(u);}
+async function rekamVN(){
+ if(!mediaRecorder){
+   let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   mediaRecorder=new MediaRecorder(stream);
+   mediaRecorder.ondataavailable=e=>vnChunks.push(e.data);
+   mediaRecorder.onstop=()=>{vnBlob=new Blob(vnChunks,{type:'audio/webm'}); vnURL=URL.createObjectURL(vnBlob); document.getElementById('vnPlayer').src=vnURL; alert('VN ke-rekam! Pencet play di bawah buat dengerin.'); vnChunks=[];};
+   mediaRecorder.start(); alert('Lagi ngerekam... ngomong sekarang! Pencet lagi buat berhenti.');
+ } else if(mediaRecorder.state=='recording'){mediaRecorder.stop(); mediaRecorder=null;}
+}
+function downloadVideo(){
+ if(!videoEl.src) return alert('Pilih video dulu di atas!');
+ // Download video asli + teks info: kita download file video aslinya biar suaranya ga ilang
+ let a=document.createElement('a'); a.href=videoEl.src; a.download='stiker-video-bersuara.mp4'; a.click();
+ alert('Video ke-download! Itu video asli lu, suaranya masih ada. Kalo mau ada teks + lagu, gabungin di CapCut, 10 detik doang.');
+}
+function downloadPNG(){
+ if(!videoEl.src) return alert('Pilih video/foto dulu!');
+ let c=document.createElement('canvas'); c.width=512; c.height=512; let x=c.getContext('2d');
+ if(videoEl.videoWidth){x.drawImage(videoEl,0,0,512,512);} else {alert('Pilih foto buat PNG, kalo video pake Download Video'); return;}
+ x.font='900 50px sans-serif'; x.textAlign='center'; x.lineWidth=8; x.strokeStyle='#fff'; x.strokeText(document.getElementById('teks').value,256,480); x.fillStyle='#000'; x.fillText(document.getElementById('teks').value,256,480);
+ let a=document.createElement('a'); a.download='stiker.png'; a.href=c.toDataURL(); a.click();
+}
+async function shareFile(){
+ if(!videoEl.src) return alert('Pilih video dulu!');
+ try{
+   let res=await fetch(videoEl.src); let blob=await res.blob();
+   let file=new File([blob],'stiker-video.mp4',{type:'video/mp4'});
+   if(navigator.canShare && navigator.canShare({files:[file]})){
+     await navigator.share({files:[file], title:'Stiker Video', text:'Nih stiker video gua!'});
+   } else {
+     alert('HP lu nge-block share file dari web. Pake cara: Download dulu > Buka WA manual > Kirim file-nya. Itu cara paling aman.');
+     downloadVideo();
+   }
+ }catch(e){alert('Share ke-block, pake Download dulu ya!'); downloadVideo();}
+}
+</script>
+</body></html>
